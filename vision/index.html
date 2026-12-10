@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视觉解析 · Vision Probe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-sans: "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", monospace;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-theme="dark"] {
+    --bg: #12141a; --bg-soft: #171a21;
+    --surface: rgba(255,255,255,.035); --surface-strong: rgba(255,255,255,.065);
+    --border: rgba(230,230,220,.14); --border-hover: rgba(230,230,220,.32);
+    --text: #e6e4dd; --text-dim: #a7a69d; --text-faint: #74787f;
+    --accent: #9db9dc; --accent-2: #c9a15c; --accent-3: #8aa89b;
+    --glow-1: rgba(157,185,220,.16); --glow-2: rgba(201,161,92,.1);
+    --shadow: 0 12px 30px -20px rgba(0,0,0,.8);
+    --code-bg: #0f1116;
+  }
+  [data-theme="light"] {
+    --bg: #fbfaf6; --bg-soft: #f4f1ea;
+    --surface: rgba(255,255,255,.72); --surface-strong: #fff;
+    --border: rgba(30,34,44,.14); --border-hover: rgba(30,34,44,.34);
+    --text: #1c2029; --text-dim: #525a68; --text-faint: #838b99;
+    --accent: #2f4f7f; --accent-2: #8a6a2f; --accent-3: #3f6b5f;
+    --glow-1: rgba(47,79,127,.1); --glow-2: rgba(138,106,47,.09);
+    --shadow: 0 12px 26px -20px rgba(30,40,70,.45);
+    --code-bg: #1c2029;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans); background: var(--bg); color: var(--text);
+    min-height: 100vh; overflow-x: hidden; line-height: 1.6;
+    transition: background .5s var(--ease), color .5s var(--ease);
+  }
+  .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .9; animation: drift 26s ease-in-out infinite alternate; }
+  .blob.b1 { width: 46vw; height: 46vw; top: -14vw; left: -10vw; background: var(--glow-1); }
+  .blob.b2 { width: 38vw; height: 38vw; bottom: -12vw; right: -8vw; background: var(--glow-2); animation-delay: -8s; animation-duration: 32s; }
+  @keyframes drift { 0%{transform:translate(0,0) scale(1)} 50%{transform:translate(6vw,4vh) scale(1.15)} 100%{transform:translate(-4vw,-3vh) scale(.92)} }
+
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 22px 90px; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 20px 0 26px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .brand-logo {
+    width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    font-weight: 900; font-size: 1rem; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; box-shadow: 0 6px 18px -6px var(--accent);
+  }
+  .brand-name { font-weight: 700; font-size: 1.02rem; }
+  .brand-sub { font-size: .72rem; color: var(--text-faint); font-family: var(--font-mono); }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-dim);
+    border-radius: 8px; width: 38px; height: 38px; cursor: pointer; font-size: .95rem;
+    display: grid; place-items: center; transition: all .25s var(--ease);
+  }
+  .icon-btn:hover { border-color: var(--border-hover); color: var(--text); }
+
+  h1 { font-size: 1.5rem; letter-spacing: .01em; margin-bottom: 6px; }
+  .lede { color: var(--text-dim); font-size: .92rem; margin-bottom: 28px; }
+
+  /* ---------- 密码闸门 ---------- */
+  #gate {
+    position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+    background: var(--bg); padding: 24px;
+  }
+  #gate.hidden { display: none; }
+  .gate-card {
+    width: 100%; max-width: 400px; border: 1px solid var(--border); border-radius: 14px;
+    background: var(--surface); backdrop-filter: blur(18px); padding: 34px 30px 28px;
+    box-shadow: var(--shadow); text-align: center;
+  }
+  .gate-icon { font-size: 2.2rem; margin-bottom: 14px; opacity: .85; }
+  .gate-card h2 { font-size: 1.14rem; margin-bottom: 8px; }
+  .gate-card p { font-size: .84rem; color: var(--text-dim); margin-bottom: 22px; line-height: 1.7; }
+  .gate-card input {
+    width: 100%; font: inherit; font-size: .95rem; text-align: center; letter-spacing: .18em;
+    padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-soft); color: var(--text); outline: none; transition: border-color .2s;
+  }
+  .gate-card input:focus { border-color: var(--accent); }
+  .gate-card button {
+    width: 100%; margin-top: 14px; padding: 12px; border-radius: 8px; border: none;
+    font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
+    transition: opacity .2s, transform .2s var(--ease);
+  }
+  .gate-card button:hover:not(:disabled) { transform: translateY(-1px); }
+  .gate-card button:disabled { opacity: .5; cursor: wait; }
+  .gate-msg { margin-top: 14px; font-size: .8rem; min-height: 1.2em; color: var(--text-faint); font-family: var(--font-mono); }
+  .gate-msg.err { color: #e06c6c; }
+
+  /* ---------- 主面板 ---------- */
+  #app.hidden { display: none; }
+  .panel {
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+    padding: 22px; margin-bottom: 18px;
+  }
+  .panel-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  .panel-head h3 { font-size: .96rem; }
+  .panel-head .en { margin-left: auto; font-family: var(--font-mono); font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: var(--text-faint); }
+
+  #drop {
+    border: 1.5px dashed var(--border); border-radius: 10px; padding: 38px 20px;
+    text-align: center; cursor: pointer; transition: all .25s var(--ease); background: var(--bg-soft);
+  }
+  #drop:hover, #drop.over { border-color: var(--accent); background: var(--surface-strong); }
+  #drop .big { font-size: 1.9rem; opacity: .6; margin-bottom: 10px; }
+  #drop .t { font-size: .9rem; font-weight: 500; }
+  #drop .s { font-size: .78rem; color: var(--text-faint); margin-top: 6px; font-family: var(--font-mono); }
+  #file { display: none; }
+
+  #preview-box { display: none; margin-top: 16px; }
+  #preview-box.on { display: block; }
+  #preview {
+    width: 100%; max-height: 340px; object-fit: contain; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--code-bg); display: block;
+  }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: .74rem; color: var(--text-faint); font-family: var(--font-mono); margin-top: 10px; }
+
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+  .btn {
+    font: inherit; font-size: .88rem; font-weight: 600; padding: 10px 20px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    cursor: pointer; transition: all .22s var(--ease);
+  }
+  .btn:hover:not(:disabled) { border-color: var(--border-hover); background: var(--surface-strong); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border: none; }
+  .btn.primary:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.ghost { background: transparent; }
+
+  .quota { margin-left: auto; font-family: var(--font-mono); font-size: .76rem; color: var(--text-faint); }
+  .quota b { color: var(--accent); font-weight: 500; }
+  .quota.warn b { color: #e0a86c; }
+  .quota.zero b { color: #e06c6c; }
+
+  /* ---------- 结果 ---------- */
+  #result { display: none; }
+  #result.on { display: block; }
+  .cap {
+    font-size: 1.02rem; line-height: 1.6; padding: 14px 16px; border-radius: 8px;
+    background: var(--bg-soft); border-left: 3px solid var(--accent); margin-bottom: 16px;
+  }
+  .cap .zh { font-weight: 600; }
+  .cap .raw { font-family: var(--font-mono); font-size: .78rem; color: var(--text-faint); margin-top: 6px; }
+  .cap .conf { font-size: .74rem; color: var(--text-faint); font-family: var(--font-mono); margin-top: 4px; }
+
+  .tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 8px; font-size: .8rem;
+    padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--bg-soft);
+  }
+  .tag .bar { width: 34px; height: 3px; border-radius: 2px; background: var(--border); overflow: hidden; }
+  .tag .bar i { display: block; height: 100%; background: var(--accent); }
+  .tag .p { font-family: var(--font-mono); font-size: .7rem; color: var(--text-faint); }
+
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kv div { background: var(--bg-soft); border-radius: 8px; padding: 11px 14px; }
+  .kv .k { font-size: .68rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-faint); font-family: var(--font-mono); }
+  .kv .v { font-size: .88rem; margin-top: 3px; }
+
+  .swatch { display: inline-flex; align-items: center; gap: 7px; }
+  .swatch i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--border); display: inline-block; }
+
+  #status { font-size: .82rem; color: var(--text-faint); font-family: var(--font-mono); min-height: 1.4em; margin-top: 12px; }
+  #status.err { color: #e06c6c; }
+
+  .spinner {
+    display: inline-block; width: 13px; height: 13px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite;
+    vertical-align: -2px; margin-right: 7px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); font-size: .76rem; color: var(--text-faint); font-family: var(--font-mono); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  footer a { color: var(--text-dim); text-decoration: none; border-bottom: 1px dotted var(--border-hover); }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px 60px; }
+    .panel { padding: 16px; }
+    .quota { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop"><div class="blob b1"></div><div class="blob b2"></div></div>
+
+<!-- ========== 密码闸门 ========== -->
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-icon">🔒</div>
+    <h2>受保护的视觉解析</h2>
+    <p>输入密码解锁。密钥用 PBKDF2 派生后以 AES-GCM 加密存放在页面里，<br>密码正确才会在浏览器内存中解密，不会发送到任何服务器。</p>
+    <input id="pw" type="password" placeholder="输入密码" autocomplete="off" spellcheck="false">
+    <button id="unlock">解 锁</button>
+    <div class="gate-msg" id="gate-msg"></div>
+  </div>
+</div>
+
+<!-- ========== 主面板 ========== -->
+<div class="wrap hidden" id="app">
+  <div class="topbar">
+    <a class="brand" href="../">
+      <div class="brand-logo">8</div>
+      <div>
+        <div class="brand-name">视觉解析</div>
+        <div class="brand-sub">VISION PROBE</div>
+      </div>
+    </a>
+    <button class="icon-btn" id="theme-btn" title="切换主题">◐</button>
+  </div>
+
+  <h1>上传一张图片，看机器怎么理解它</h1>
+  <p class="lede">Azure Computer Vision 的通用图像分析：生成描述、打标签、识别主色与物体。<strong>每分钟最多 3 次</strong>，共享同一把密钥。</p>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3>选择图片</h3>
+      <span class="en">Input</span>
+    </div>
+
+    <div id="drop">
+      <div class="big">🖼️</div>
+      <div class="t">点击选择，或把图片拖进来</div>
+      <div class="s">JPG / PNG / GIF / WEBP · 最大 4 MB（超出自动压缩）</div>
+    </div>
+    <input type="file" id="file" accept="image/*">
+
+    <div id="preview-box">
+      <img id="preview" alt="预览">
+      <div class="meta" id="img-meta"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="go" disabled>开始解析</button>
+      <button class="btn ghost" id="clear" disabled>清除</button>
+      <span class="quota" id="quota">配额 <b>3</b> / 3</span>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div class="panel" id="result">
+    <div class="panel-head">
+      <h3>解析结果</h3>
+      <span class="en">Output</span>
+    </div>
+
+    <div class="cap" id="cap"></div>
+
+    <div style="margin-bottom:18px">
+      <div class="kv" id="facts"></div>
+    </div>
+
+    <div>
+      <div class="panel-head" style="margin-bottom:10px">
+        <h3 style="font-size:.82rem;color:var(--text-dim)">置信度标签</h3>
+      </div>
+      <div class="tag-list" id="tags"></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>密钥加密存放 · 密码解锁 · 每分钟 3 次</span>
+    <span><a href="../">← 返回主页</a></span>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   1. 加密载荷（PBKDF2-SHA256 600k → AES-256-GCM）
+   ============================================================ */
+const BLOB = {
+  ct: "IE3mXf3F/UwjWfKYmlqviWInBNuDUwubdSZVKd+zbc7/crqzVgoLVcEMOsqcD0S0bdiPARxJKVYJpuyNxBFYotTTQ+oAhiJqX7u9f1Z4NLdogQchIMLRj7w+ZPe/08vXA16Qwy9Ri6CdinEG9INRORWL+YqnEpcGhSjKJI8THT8UbF1BhL4shxKqE7eM7Zr36+ZXxVv0/+LEvl7vTcbZbk2RCAEILSLQx4ej",
+  salt: "U7eQMi4DvAubzM+GvUyG2w==",
+  iv: "wvl1QT17pi+tF/YX",
+  iter: 600000
+};
+
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+let CFG = null;              // { k, e, v } 解密后
+const $ = id => document.getElementById(id);
+
+/* ============================================================
+   2. 主题
+   ============================================================ */
+(function initTheme(){
+  const saved = localStorage.getItem('theme');
+  if (saved) document.documentElement.dataset.theme = saved;
+  else if (matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
+  $('theme-btn').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
+  });
+})();
+
+/* ============================================================
+   3. 解锁
+   ============================================================ */
+const gateMsg = (t, err) => { const m = $('gate-msg'); m.textContent = t; m.className = 'gate-msg' + (err ? ' err' : ''); };
+
+async function unlock(pw){
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: b64d(BLOB.salt), iterations: BLOB.iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+  );
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(BLOB.iv) }, key, b64d(BLOB.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+$('unlock').addEventListener('click', doUnlock);
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') doUnlock(); });
+
+async function doUnlock(){
+  const pw = $('pw').value;
+  if (!pw) { gateMsg('请输入密码', true); return; }
+  const btn = $('unlock');
+  btn.disabled = true; btn.textContent = '解密中…'; gateMsg('正在派生密钥（PBKDF2 600k 轮）…');
+  try {
+    CFG = await unlock(pw);
+    gateMsg('解锁成功，正在载入…');
+    sessionStorage.setItem('cv_unlocked', '1');
+    $('gate').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    renderQuota();
+  } catch (e) {
+    gateMsg('密码错误', true);
+    btn.disabled = false; btn.textContent = '解 锁';
+    $('pw').select();
+  }
+}
+
+/* ============================================================
+   4. 配额：滑动窗口 60 秒内最多 3 次
+   ============================================================ */
+const LIMIT = 3, WINDOW = 60_000;
+const now = () => Date.now();
+
+function stamps(){
+  let a = [];
+  try { a = JSON.parse(localStorage.getItem('cv_calls') || '[]'); } catch {}
+  if (!Array.isArray(a)) a = [];
+  return a.filter(t => typeof t === 'number' && now() - t < WINDOW);
+}
+function remaining(){ return Math.max(0, LIMIT - stamps().length); }
+function nextFreeIn(){
+  const a = stamps();
+  if (a.length < LIMIT) return 0;
+  return Math.ceil((Math.min(...a) + WINDOW - now()) / 1000);
+}
+function record(){ const a = stamps(); a.push(now()); localStorage.setItem('cv_calls', JSON.stringify(a)); }
+
+let quotaTimer = null;
+function renderQuota(){
+  const el = $('quota'), left = remaining();
+  el.className = 'quota' + (left === 0 ? ' zero' : left === 1 ? ' warn' : '');
+  if (left === 0) el.innerHTML = `配额 <b>0</b> / 3 · ${nextFreeIn()}s 后恢复`;
+  else el.innerHTML = `配额 <b>${left}</b> / 3`;
+
+  clearTimeout(quotaTimer);
+  const wait = nextFreeIn();
+  if (wait > 0) quotaTimer = setTimeout(renderQuota, 1000);
+  $('go').disabled = !selectedFile || left === 0 || busy;
+}
+
+/* ============================================================
+   5. 选图 / 预览
+   ============================================================ */
+let selectedFile = null, selectedDataUrl = null, busy = false;
+
+const drop = $('drop'), fileInput = $('file');
+
+drop.addEventListener('click', () => fileInput.click());
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault(); drop.classList.remove('over');
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) takeFile(f);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) takeFile(fileInput.files[0]); });
+
+function takeFile(f){
+  if (!f.type.startsWith('image/')) { setStatus('请选择图片文件', true); return; }
+  selectedFile = f;
+  const url = URL.createObjectURL(f);
+  $('preview').src = url;
+  $('preview-box').classList.add('on');
+  $('clear').disabled = false;
+  $('img-meta').innerHTML = `<span>${f.name}</span><span>${(f.size / 1024).toFixed(0)} KB</span>`;
+  $('preview').onload = () => {
+    $('img-meta').innerHTML =
+      `<span>${f.name}</span><span>${(f.size / 1024).toFixed(0)} KB</span>` +
+      `<span>${$('preview').naturalWidth} × ${$('preview').naturalHeight}</span>`;
+  };
+  setStatus('');
+  renderQuota();
+}
+
+$('clear').addEventListener('click', () => {
+  selectedFile = null; selectedDataUrl = null;
+  fileInput.value = '';
+  $('preview-box').classList.remove('on');
+  $('clear').disabled = true;
+  $('result').classList.remove('on');
+  setStatus('');
+  renderQuota();
+});
+
+/* ============================================================
+   6. 压缩到 4MB 以内（Azure v3.2 上限）
+   ============================================================ */
+const MAX_BYTES = 3.8 * 1024 * 1024;
+
+async function toBlob(f){
+  if (f.size <= MAX_BYTES) return f;
+  const img = await new Promise((res, rej) => {
+    const i = new Image(); i.onload = () => res(i); i.onerror = rej;
+    i.src = URL.createObjectURL(f);
+  });
+  let scale = Math.min(1, Math.sqrt(MAX_BYTES / f.size));
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+    if (out && out.size <= MAX_BYTES) return out;
+    scale *= 0.78;
+  }
+  throw new Error('图片压缩失败');
+}
+
+/* ============================================================
+   7. 调用 Azure CV v3.2 analyze
+   ============================================================ */
+const FEATURES = 'Description,Tags,Color,Objects,Categories,Faces,ImageType';
+
+$('go').addEventListener('click', analyze);
+
+async function analyze(){
+  if (!selectedFile || busy) return;
+  if (remaining() <= 0) { setStatus(`配额用完了，${nextFreeIn()} 秒后再试`, true); return; }
+
+  busy = true;
+  $('go').disabled = true;
+  $('go').innerHTML = '<span class="spinner"></span>解析中…';
+  setStatus('正在上传并解析，通常需要 10–60 秒，请耐心等待…');
+  $('result').classList.remove('on');
+
+  try {
+    const blob = await toBlob(selectedFile);
+    record();
+    renderQuota();
+
+    const url = `${CFG.e}/vision/v${CFG.v}/analyze?visualFeatures=${FEATURES}`;
+    const t0 = performance.now();
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Ocp-Apim-Subscription-Key': CFG.k,
+        'Content-Type': 'application/octet-stream'
+      },
+      body: blob
+    });
+    const ms = Math.round(performance.now() - t0);
+
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`;
+      try { const j = await res.json(); detail += ' · ' + (j.error?.message || j.error?.code || ''); } catch {}
+      throw new Error(detail);
+    }
+    const data = await res.json();
+    render(data, ms);
+    setStatus(`完成，耗时 ${(ms / 1000).toFixed(1)} 秒`);
+  } catch (e) {
+    setStatus('解析失败：' + e.message, true);
+  } finally {
+    busy = false;
+    $('go').innerHTML = '开始解析';
+    renderQuota();
+  }
+}
+
+/* ============================================================
+   8. 渲染结果
+   ============================================================ */
+function setStatus(t, err){ const s = $('status'); s.textContent = t; s.className = err ? 'err' : ''; }
+
+function render(d, ms){
+  const cap = d.description?.captions?.[0];
+  const tags = d.tags || [];
+
+  // --- 描述
+  const zh = cap ? translate(cap.text) : '（未生成描述）';
+  $('cap').innerHTML = `
+    <div class="zh">${esc(zh)}</div>
+    ${cap ? `<div class="raw">${esc(cap.text)}</div>` : ''}
+    ${cap ? `<div class="conf">置信度 ${(cap.confidence * 100).toFixed(1)}% · 耗时 ${(ms / 1000).toFixed(1)}s</div>` : ''}
+  `;
+
+  // --- 事实卡片
+  const c = d.color || {};
+  const cats = (d.categories || []).slice(0, 2).map(x => x.name.replace(/_$/, '')).join(', ') || '—';
+  const faces = (d.faces || []).length;
+  const objs = (d.objects || []).length;
+  const it = d.imageType || {};
+
+  const swatch = hex => `<span class="swatch"><i style="background:${hex}"></i><span style="font-family:var(--font-mono);font-size:.78rem">${hex}</span></span>`;
+  const toHex = n => '#' + (n || 0).toString(16).padStart(6, '0');
+
+  $('facts').innerHTML = `
+    <div><div class="k">主色调</div><div class="v">${c.dominantColors?.length ? c.dominantColors.join(' / ') : '—'}</div></div>
+    <div><div class="k">强调色</div><div class="v">${c.accentColor ? swatch(toHex(c.accentColor)) : '—'}</div></div>
+    <div><div class="k">类别</div><div class="v">${esc(cats)}</div></div>
+    <div><div class="k">物体 / 人脸</div><div class="v">${objs} / ${faces}</div></div>
+    <div><div class="k">图像类型</div><div class="v">${it.clipArtType ? '剪贴画' : '照片'}${it.lineDrawingType ? ' · 线稿' : ''}</div></div>
+    <div><div class="k">标签数</div><div class="v">${tags.length}</div></div>
+  `;
+
+  // --- 标签
+  $('tags').innerHTML = tags.slice(0, 24).map(t => `
+    <span class="tag" title="${esc(t.name)} · ${(t.confidence * 100).toFixed(1)}%">
+      <span>${esc(translate(t.name))}</span>
+      <span class="bar"><i style="width:${(t.confidence * 100).toFixed(0)}%"></i></span>
+      <span class="p">${(t.confidence * 100).toFixed(0)}%</span>
+    </span>`).join('') || '<span style="color:var(--text-faint);font-size:.85rem">无标签</span>';
+
+  $('result').classList.add('on');
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+/* 常用视觉词条的中文映射（未命中就原样显示） */
+const DICT = {
+  'mountain range':'山脉','mountain':'山','cloud':'云','clouds':'云','sky':'天空','sunrise':'日出',
+  'sunset':'日落','landscape':'风景','nature':'自然','outdoor':'户外','fog':'雾','ridge':'山脊',
+  'summit':'山顶','person':'人','people':'人','man':'男人','woman':'女人','child':'儿童',
+  'sport':'运动','footwear':'鞋类','skating':'滑行','skateboarding':'滑板','skateboarder':'滑板者',
+  'clothing':'衣物','wall':'墙','text':'文字','screenshot':'截图','number':'数字','software':'软件',
+  'graphical user interface':'图形界面','application':'应用程序','technology':'科技','design':'设计',
+  'indoor':'室内','building':'建筑','house':'房屋','tree':'树','grass':'草','water':'水','sea':'海',
+  'ocean':'海洋','beach':'海滩','river':'河','lake':'湖','forest':'森林','flower':'花','plant':'植物',
+  'animal':'动物','dog':'狗','cat':'猫','bird':'鸟','food':'食物','vehicle':'车辆','car':'汽车',
+  'road':'道路','street':'街道','city':'城市','night':'夜晚','light':'光','dark':'暗','color':'色彩',
+  'abstract':'抽象','pattern':'图案','closeup':'特写','portrait':'肖像','face':'脸','smile':'微笑',
+  'table':'桌子','chair':'椅子','window':'窗','floor':'地板','room':'房间','furniture':'家具',
+  'art':'艺术','painting':'绘画','drawing':'绘画','black':'黑','white':'白','red':'红','blue':'蓝',
+  'green':'绿','yellow':'黄','brown':'棕','gray':'灰','orange':'橙','pink':'粉','purple':'紫'
+};
+const translate = s => DICT[String(s).toLowerCase()] || s;
+
+/* ============================================================
+   9. 启动
+   ============================================================ */
+renderQuota();
+setInterval(renderQuota, 5000);   // 后台刷新，防止切回来时配额显示过期
+$('pw').focus();
+</script>
+</body>
+</html>
