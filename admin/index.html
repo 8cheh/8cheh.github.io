@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>密码管理 · 8cheh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #12141a;
+      --surface: rgba(255,255,255,.045);
+      --border: rgba(230,230,220,.14);
+      --text: #e6e4dd;
+      --dim: #a7a69d;
+      --faint: #74787f;
+      --accent: #9db9dc;
+      --gold: #c9a15c;
+      --error: #e06c6c;
+      --success: #8aa89b;
+      --ease: cubic-bezier(.22,1,.36,1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 20px;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(157,185,220,.13), transparent 38rem),
+        radial-gradient(ellipse at 100% 100%, rgba(201,161,92,.09), transparent 34rem),
+        var(--bg);
+      font: 15px/1.65 "Noto Sans SC", system-ui, sans-serif;
+    }
+    main { width: min(100%, 700px); margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; color: inherit; text-decoration: none; }
+    .logo {
+      display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px;
+      color: white; font-weight: 900; background: linear-gradient(135deg,var(--accent),var(--gold));
+    }
+    .brand small { display: block; color: var(--faint); font: 10px "JetBrains Mono", monospace; letter-spacing: .14em; }
+    h1 { margin: 0; font-size: clamp(1.7rem,5vw,2.2rem); }
+    .lede { margin: 8px 0 24px; color: var(--dim); }
+    .notice, .panel {
+      border: 1px solid var(--border); border-radius: 14px; background: var(--surface);
+      backdrop-filter: blur(18px);
+    }
+    .notice { padding: 16px 18px; margin-bottom: 18px; color: var(--dim); font-size: .88rem; }
+    .notice strong { color: var(--gold); }
+    .panel { padding: clamp(20px,5vw,30px); }
+    h2 { margin: 0 0 18px; font-size: 1.05rem; }
+    .field { display: grid; gap: 7px; margin-bottom: 16px; }
+    label { color: var(--dim); font-size: .82rem; }
+    input, select, textarea {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px;
+      outline: none; background: rgba(0,0,0,.18); color: var(--text); font: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    select { cursor: pointer; }
+    button {
+      border: 0; border-radius: 9px; padding: 12px 18px; color: white; cursor: pointer;
+      background: linear-gradient(120deg,#617fa5,#a88448); font: inherit; font-weight: 700;
+      transition: transform .2s var(--ease), opacity .2s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:disabled { opacity: .55; cursor: wait; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .status { min-height: 1.5em; margin: 14px 0 0; color: var(--dim); font-size: .85rem; }
+    .status.error { color: var(--error); }
+    .status.success { color: var(--success); }
+    .result { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .result[hidden] { display: none; }
+    .result p, .steps { color: var(--dim); font-size: .85rem; }
+    textarea { min-height: 136px; resize: vertical; font: 12px/1.6 "JetBrains Mono", monospace; }
+    .steps { padding-left: 20px; }
+    .steps li + li { margin-top: 5px; }
+    footer { margin-top: 22px; color: var(--faint); font-size: .78rem; text-align: center; }
+    footer a { color: var(--accent); text-decoration: none; }
+    @media (max-width: 480px) { body { padding: 28px 14px; } .row button { width: 100%; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="brand" href="../">
+      <span class="logo">8</span>
+      <span><strong>8cheh</strong><small>ACCESS PASSWORD TOOL</small></span>
+    </a>
+    <h1>密码管理</h1>
+    <p class="lede">轮换视觉解析或语音工坊的解锁密码，并生成新的加密配置。</p>
+
+    <aside class="notice">
+      <strong>安全说明：</strong>GitHub Pages 是静态托管，无法在此页面实现真正的管理员身份验证；页面源码对所有访客公开。
+      因此这里不会把管理员密码写入代码，也不会自动修改线上文件。生成的配置只在当前浏览器中处理，需由你手动提交到仓库。
+    </aside>
+
+    <section class="panel" aria-labelledby="rotate-title">
+      <h2 id="rotate-title">更换工具解锁密码</h2>
+      <form id="rotate-form">
+        <div class="field">
+          <label for="service">要管理的工具</label>
+          <select id="service" required>
+            <option value="vision">视觉解析 · Vision Probe</option>
+            <option value="speech">语音工坊 · Speech Lab</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="current-password">当前解锁密码</label>
+          <input id="current-password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="new-password">新解锁密码</label>
+          <input id="new-password" type="password" autocomplete="new-password" minlength="12" required>
+        </div>
+        <div class="field">
+          <label for="confirm-password">确认新密码</label>
+          <input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required>
+        </div>
+        <div class="row">
+          <button id="generate" type="submit">生成加密配置</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </form>
+
+      <div id="result" class="result" hidden>
+        <h2>新配置已生成</h2>
+        <p>请复制以下内容，替换对应页面 <code>const BLOB = { ... };</code> 中的对象。旧密码不会被写入配置。</p>
+        <div class="field">
+          <label for="blob-output">加密配置</label>
+          <textarea id="blob-output" readonly spellcheck="false"></textarea>
+        </div>
+        <div class="row"><button id="copy" type="button">复制配置</button></div>
+        <ol class="steps">
+          <li>更新 <code>vision/index.html</code> 或 <code>speech/index.html</code> 中的 BLOB。</li>
+          <li>提交并部署更改；部署完成后，新密码才会生效。</li>
+          <li>若要同时更改两个工具，分别生成并部署两份配置。</li>
+        </ol>
+      </div>
+    </section>
+    <footer><a href="../">← 返回主页</a></footer>
+  </main>
+  <script>
+    const ITERATIONS = 600000;
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const form = document.getElementById('rotate-form');
+    const status = document.getElementById('status');
+    const result = document.getElementById('result');
+    const output = document.getElementById('blob-output');
+    const button = document.getElementById('generate');
+
+    function toBase64(bytes) {
+      let binary = '';
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary);
+    }
+
+    function fromBase64(value) {
+      return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+    }
+
+    async function deriveKey(password, salt, usages, iterations = ITERATIONS) {
+      const base = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+        base,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        usages
+      );
+    }
+
+    async function loadBlob(service) {
+      const response = await fetch(`../${service}/index.html`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`无法读取 ${service} 页面（HTTP ${response.status}）。`);
+      const html = await response.text();
+      const match = html.match(/const BLOB\s*=\s*\{\s*ct:\s*"([^"]+)",\s*salt:\s*"([^"]+)",\s*iv:\s*"([^"]+)",\s*iter:\s*(\d+)\s*\}/);
+      if (!match) throw new Error('找不到页面中的加密配置，未生成任何更改。');
+      return { ct: match[1], salt: match[2], iv: match[3], iter: Number(match[4]) };
+    }
+
+    async function rotatePassword(service, currentPassword, newPassword) {
+      const oldBlob = await loadBlob(service);
+      const oldKey = await deriveKey(currentPassword, fromBase64(oldBlob.salt), ['decrypt'], oldBlob.iter);
+      const plaintext = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: fromBase64(oldBlob.iv) },
+        oldKey,
+        fromBase64(oldBlob.ct)
+      );
+
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const newKey = await deriveKey(newPassword, salt, ['encrypt']);
+      const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, newKey, plaintext);
+
+      const blob = {
+        ct: toBase64(new Uint8Array(ciphertext)),
+        salt: toBase64(salt),
+        iv: toBase64(iv),
+        iter: ITERATIONS
+      };
+
+      const verifyKey = await deriveKey(newPassword, salt, ['decrypt']);
+      const verified = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, verifyKey, fromBase64(blob.ct));
+      if (decoder.decode(verified) !== decoder.decode(plaintext)) throw new Error('新配置校验失败，请重试。');
+      return blob;
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      result.hidden = true;
+      status.className = 'status';
+      const service = document.getElementById('service').value;
+      const currentPassword = document.getElementById('current-password').value;
+      const newPassword = document.getElementById('new-password').value;
+      const confirmPassword = document.getElementById('confirm-password').value;
+
+      if (newPassword.length < 12) {
+        status.textContent = '新密码至少需要 12 个字符。';
+        status.classList.add('error');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        status.textContent = '两次输入的新密码不一致。';
+        status.classList.add('error');
+        return;
+      }
+      if (currentPassword === newPassword) {
+        status.textContent = '新密码不能与当前密码相同。';
+        status.classList.add('error');
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = '正在安全处理中…';
+      status.textContent = '正在读取并重新加密配置；密码不会发送到服务器。';
+      try {
+        const blob = await rotatePassword(service, currentPassword, newPassword);
+        output.value = `const BLOB = ${JSON.stringify(blob, null, 2)};`;
+        result.hidden = false;
+        status.textContent = '加密配置已生成并校验。线上密码尚未更改，需手动更新并部署页面。';
+        status.classList.add('success');
+        document.getElementById('current-password').value = '';
+        document.getElementById('new-password').value = '';
+        document.getElementById('confirm-password').value = '';
+      } catch (error) {
+        status.textContent = error.name === 'OperationError'
+          ? '当前密码不正确，无法解密现有配置。未更改线上文件。'
+          : `生成失败：${error.message || '未知错误'}。未更改线上文件。`;
+        status.classList.add('error');
+      } finally {
+        button.disabled = false;
+        button.textContent = '生成加密配置';
+      }
+    });
+
+    document.getElementById('copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(output.value);
+        status.textContent = '已复制配置。';
+        status.className = 'status success';
+      } catch {
+        status.textContent = '无法自动复制，请手动选择并复制配置。';
+        status.className = 'status error';
+      }
+    });
+  </script>
+</body>
+</html>
