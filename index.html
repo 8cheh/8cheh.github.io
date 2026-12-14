@@ -857,17 +857,22 @@
           linear-gradient(135deg, color-mix(in srgb, var(--border) 90%, transparent), transparent 42%, color-mix(in srgb, var(--border) 55%, transparent)) border-box;
         padding: 15px 18px 15px 22px;
         overflow: hidden;
-        transition: transform 0.4s var(--ease), background 0.4s var(--ease), box-shadow 0.4s var(--ease), border-color 0.4s var(--ease);
+        opacity: 1;
+        transform: none;
+        animation: rise 0.55s var(--ease) both;
+        transition: translate 0.4s var(--ease), background 0.4s var(--ease), box-shadow 0.4s var(--ease), border-color 0.4s var(--ease);
+      }
+      @keyframes rise {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: none; }
       }
       .card:hover {
-        transform: translateY(-3px);
+        translate: 0 -3px;
         background:
           linear-gradient(var(--surface-strong), var(--surface-strong)) padding-box,
           linear-gradient(135deg, color-mix(in srgb, var(--accent) 42%, var(--border)), color-mix(in srgb, var(--border) 40%, transparent) 48%, color-mix(in srgb, var(--accent-2) 28%, var(--border))) border-box;
         box-shadow: 0 14px 28px -18px color-mix(in srgb, var(--accent) 50%, transparent);
       }
-      .card.settled { animation: none; transform: none; }
-      .card.settled:hover { transform: translateY(-3px); }
       .card::after {
         content: "";
         position: absolute;
@@ -1492,14 +1497,6 @@
         });
         document.querySelectorAll('.tab').forEach(t =>
           t.addEventListener('click', () => switchTab(t.dataset.tab)));
-        document.addEventListener('animationend', e => {
-          if (e.animationName === 'rise' && e.target.classList?.contains('card'))
-            e.target.classList.add('settled');
-        });
-        document.addEventListener('mouseover', e => {
-          const card = e.target.closest?.('.card');
-          if (card) card.classList.add('settled');
-        });
         window.addEventListener('resize', moveTabInk);
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveTabInk);
 
