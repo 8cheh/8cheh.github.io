@@ -240,11 +240,9 @@
         backdrop-filter: blur(12px);
         padding: 20px;
         display: flex; flex-direction: column; gap: 10px;
-        opacity: 0; transform: translateY(16px);
-        animation: rise 0.55s var(--ease) forwards;
-        transition: transform 0.35s var(--ease), border-color 0.35s, box-shadow 0.35s, background 0.35s;
+        opacity: 1;
+        transition: border-color 0.35s, box-shadow 0.35s, background 0.35s;
       }
-      @keyframes rise { to { opacity: 1; transform: translateY(0); } }
       .card:hover {
         transform: translateY(-5px);
         border-color: var(--border-hover);
@@ -565,6 +563,14 @@
       }
 
       /* ==================== fluid linework ==================== */
+      [data-theme="dark"] {
+        --card-fill: #1c2028;
+        --card-line: rgba(230, 230, 220, 0.24);
+      }
+      [data-theme="light"] {
+        --card-fill: #ffffff;
+        --card-line: rgba(30, 34, 44, 0.18);
+      }
       :root {
         --radius-lg: 16px;
         --radius-md: 12px;
@@ -850,28 +856,21 @@
       #panel-repos[hidden],
       #panel-posts[hidden] { display: none !important; }
       .card {
-        border: 1px solid transparent;
+        border: 1px solid var(--card-line);
         border-radius: 14px;
-        background:
-          linear-gradient(var(--surface), var(--surface)) padding-box,
-          linear-gradient(135deg, color-mix(in srgb, var(--border) 90%, transparent), transparent 42%, color-mix(in srgb, var(--border) 55%, transparent)) border-box;
+        background: var(--card-fill);
         padding: 15px 18px 15px 22px;
         overflow: hidden;
         opacity: 1;
         transform: none;
-        animation: rise 0.55s var(--ease) both;
+        animation: none;
         transition: translate 0.4s var(--ease), background 0.4s var(--ease), box-shadow 0.4s var(--ease), border-color 0.4s var(--ease);
-      }
-      @keyframes rise {
-        from { opacity: 0; transform: translateY(16px); }
-        to { opacity: 1; transform: none; }
       }
       .card:hover {
         translate: 0 -3px;
-        background:
-          linear-gradient(var(--surface-strong), var(--surface-strong)) padding-box,
-          linear-gradient(135deg, color-mix(in srgb, var(--accent) 42%, var(--border)), color-mix(in srgb, var(--border) 40%, transparent) 48%, color-mix(in srgb, var(--accent-2) 28%, var(--border))) border-box;
-        box-shadow: 0 14px 28px -18px color-mix(in srgb, var(--accent) 50%, transparent);
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--card-line));
+        background: var(--card-fill);
+        box-shadow: 0 14px 28px -18px color-mix(in srgb, var(--accent) 45%, transparent);
       }
       .card::after {
         content: "";
@@ -1354,7 +1353,7 @@
         el.innerHTML = list.map((r,i)=>{
           const c = LANG_COLORS[r.language] || '#8b93a7';
           return `
-          <article class="card" style="animation-delay:${Math.min(i*55,500)}ms">
+          <article class="card">
             <div class="card-topline" style="background:${c}"></div>
             <div class="repo-title-row">
               <a class="repo-link" href="${r.html_url}" target="_blank" rel="noopener">
@@ -1392,7 +1391,7 @@
             : e==='pdf' ? 'thumb-pdf' : ['docx','doc'].includes(e) ? 'thumb-doc'
             : ['md','markdown'].includes(e) ? 'thumb-md' : 'thumb-other';
           return `
-          <article class="card post-card" style="animation-delay:${Math.min(i*55,500)}ms"
+          <article class="card post-card"
                    onclick='openPost(${JSON.stringify(p).replace(/'/g,"&#39;")})'>
             <div class="post-thumb ${cls}">${icon}</div>
             <span class="ext-tag">.${e}</span>
